@@ -1,0 +1,216 @@
+# ============================================================
+# default.px4board —— 板级默认模块清单（理解12 理解对象）
+#
+# 作用：编译时由 Tools/kconfig/merge_config.py 合并进 Kconfig，
+#       决定最终固件里包含哪些驱动/模块/命令。
+# 语法：与内核 defconfig 相同 —— "#" 开头的行是注释，会被忽略。
+#       注意：赋值行行尾不要跟注释，注释必须独立成行。
+#
+# 裁剪标记：[理解12裁剪] 开头的行为本次注释掉的配置。
+# 裁剪标记：[驱动裁剪] 开头的行为本次注释掉的配置（只复现 IMU+LED 阶段）。
+#   恢复方法：需要时删掉该行行首的 "# " 即可重新启用。
+# ============================================================
+
+# ---------- 1. 板级基础 ----------
+# 交叉编译工具链：arm-none-eabi-gcc（必须用 /usr/bin 的 10.3.1，见 README 坑记录）
+CONFIG_BOARD_TOOLCHAIN="arm-none-eabi"
+# CPU 架构：Cortex-M7（STM32H743）
+CONFIG_BOARD_ARCHITECTURE="cortex-m7"
+
+# ---------- 2. 串口分配（哪个功能绑哪个 ttyS，物理引脚见 board_config.h） ----------
+# 板级自定义 UART6 串口（官方 h743-v2 原样保留，具体用途见教程 3.1）
+CONFIG_BOARD_SERIAL_URT6="/dev/ttyS6"
+# GPS1 功能绑定串口
+CONFIG_BOARD_SERIAL_GPS1="/dev/ttyS2"
+# GPS2 功能绑定串口
+CONFIG_BOARD_SERIAL_GPS2="/dev/ttyS1"
+# 数传1（Telemetry 1）绑定串口
+CONFIG_BOARD_SERIAL_TEL1="/dev/ttyS0"
+# 数传2 绑定串口
+CONFIG_BOARD_SERIAL_TEL2="/dev/ttyS3"
+# 数传3 绑定串口
+CONFIG_BOARD_SERIAL_TEL3="/dev/ttyS4"
+# 数传4 绑定串口
+CONFIG_BOARD_SERIAL_TEL4="/dev/ttyS7"
+# 遥控接收机（RC）绑定串口
+CONFIG_BOARD_SERIAL_RC="/dev/ttyS5"
+
+# ---------- 3. 驱动 ----------
+# 板载 ADC（电压/电流检测）
+# [驱动裁剪] IMU/LED 用不到
+# CONFIG_DRIVERS_ADC_BOARD_ADC=y
+# 歌尔 SPL06 气压计（理解7 的验证信号：气压计上线）
+# [驱动裁剪] 气压计是后面的复现对象
+# CONFIG_DRIVERS_BAROMETER_GOERTEK_SPL06=y
+# USB CDC-ACM 虚拟串口上电自动启动（理解5 的验证信号：出现 /dev/ttyACM0）
+CONFIG_DRIVERS_CDCACM_AUTOSTART=y
+# [理解12裁剪] 差压（空速管）公共框架 —— 板级阶段没有空速计，整组注释掉
+# CONFIG_COMMON_DIFFERENTIAL_PRESSURE=y
+# [理解12裁剪] ASP5033 差压传感器驱动
+# CONFIG_DRIVERS_DIFFERENTIAL_PRESSURE_ASP5033=y
+# [理解12裁剪] AUAV 差压传感器驱动
+# CONFIG_DRIVERS_DIFFERENTIAL_PRESSURE_AUAV=y
+# [理解12裁剪] ETS 差压传感器驱动
+# CONFIG_DRIVERS_DIFFERENTIAL_PRESSURE_ETS=y
+# [理解12裁剪] MS4515 差压传感器驱动
+# CONFIG_DRIVERS_DIFFERENTIAL_PRESSURE_MS4515=y
+# DShot 电调协议驱动
+# [驱动裁剪] 电调协议，本阶段用不到
+# CONFIG_DRIVERS_DSHOT=y
+# GPS 驱动
+# [驱动裁剪] 本阶段用不到；GPS 参数无编译期引用（已查证）
+# CONFIG_DRIVERS_GPS=y
+# 博世 BMI088 IMU（加速度计+陀螺仪，理解6 的验证信号：listener sensor_accel 有数据）
+CONFIG_DRIVERS_IMU_BOSCH_BMI088=y
+# 复现1：my_bmi088（kang 自己的 BMI088 驱动，步骤1 起启用便于每步编译验证）
+CONFIG_DRIVERS_IMU_BOSCH_MY_BMI088=y
+# 博世 BMI270 备选 IMU 驱动（官方同时启用，板级阶段先保留）
+# [驱动裁剪] 备选 IMU，保留 BMI088 即可
+# CONFIG_DRIVERS_IMU_BOSCH_BMI270=y
+# 罗盘公共框架（QMC5883L 挂在它下面，理解7 要保留）
+# [驱动裁剪] 磁力计整组本阶段用不到；sensors 不依赖（已查证）
+# CONFIG_COMMON_MAGNETOMETER=y
+# GPS PPS 秒脉冲捕获（授时用，GPS 阶段会用到）
+# [驱动裁剪] GPS 配套，一起裁
+# CONFIG_DRIVERS_PPS_CAPTURE=y
+# PWM 输出驱动（理解8 的验证信号：actuator_test 转电机）
+# [驱动裁剪] 电机输出本阶段用不到（timer 表仍在板级）
+# CONFIG_DRIVERS_PWM_OUT=y
+# 遥控公共框架
+# [驱动裁剪] 遥控框架本阶段用不到
+# CONFIG_COMMON_RC=y
+# 遥控输入驱动
+# [驱动裁剪] 遥控输入本阶段用不到
+# CONFIG_DRIVERS_RC_INPUT=y
+# 板载 TAP ESC 电调驱动
+# [驱动裁剪] 板载电调本阶段用不到
+# CONFIG_DRIVERS_TAP_ESC=y
+# 数传公共框架（MAVLink 依赖它）
+# [驱动裁剪] 与 MAVLINK 配对恢复：mavlink 消费 telemetry_status，单独留着没有意义
+CONFIG_COMMON_TELEMETRY=y
+# 蜂鸣器驱动
+# [驱动裁剪] 蜂鸣器本阶段用不到
+# CONFIG_DRIVERS_TONE_ALARM=y
+# [理解12裁剪] UAVCAN 协议栈（占用大，后期需要再加回）
+# CONFIG_DRIVERS_UAVCAN=y
+# [理解12裁剪] UAVCAN 接口数量（依赖上面那行，一起注释掉）
+# CONFIG_BOARD_UAVCAN_INTERFACES=1
+
+# ---------- 4. 模块（= 飞行控制功能） ----------
+# 电池状态模块
+CONFIG_MODULES_BATTERY_STATUS=y
+# 主状态机（必须：上电/解锁/关机状态切换全靠它）
+CONFIG_MODULES_COMMANDER=y
+# 控制分配器（旋翼类机型必选）
+CONFIG_MODULES_CONTROL_ALLOCATOR=y
+# 数据管理器（dataman 存储）
+CONFIG_MODULES_DATAMAN=y
+# EKF2 导航估计器（必须：姿态/位置估计）
+CONFIG_MODULES_EKF2=y
+# [理解12裁剪] 电调回传的电池状态（板级阶段用不上）
+# CONFIG_MODULES_ESC_BATTERY=y
+# 事件系统（必须：其他模块依赖它）
+CONFIG_MODULES_EVENTS=y
+# 飞行模式管理器（必须）
+CONFIG_MODULES_FLIGHT_MODE_MANAGER=y
+# 固定翼姿态控制
+CONFIG_MODULES_FW_ATT_CONTROL=y
+# [理解12裁剪] 固定翼自稳调参模块（调参阶段才用）
+# CONFIG_MODULES_FW_AUTOTUNE_ATTITUDE_CONTROL=y
+# 固定翼位置控制
+CONFIG_MODULES_FW_POS_CONTROL=y
+# 固定翼角速率控制
+CONFIG_MODULES_FW_RATE_CONTROL=y
+# 陀螺校准
+CONFIG_MODULES_GYRO_CALIBRATION=y
+# [理解12裁剪] 陀螺 FFT 振动分析（调试振动时再加回）
+# CONFIG_MODULES_GYRO_FFT=y
+# 落地检测（必须）
+CONFIG_MODULES_LAND_DETECTOR=y
+# 精准降落目标估计（注意：不能裁剪！LPE 模块跨模块引用了它定义的 LTEST_MODE 参数，
+# 裁掉后 local_position_estimator 编译报 'LTEST_MODE' is not a member of 'px4::params'）
+CONFIG_MODULES_LANDING_TARGET_ESTIMATOR=y
+# 负载监控（任务管理器）
+CONFIG_MODULES_LOAD_MON=y
+# 备用定位估计器（LPE）
+CONFIG_MODULES_LOCAL_POSITION_ESTIMATOR=y
+# 日志模块（必须：理解12 的验证信号 = 烧录后日志容量）
+CONFIG_MODULES_LOGGER=y
+# 磁偏估计
+CONFIG_MODULES_MAG_BIAS_ESTIMATOR=y
+# 手动控制输入（遥控器）
+CONFIG_MODULES_MANUAL_CONTROL=y
+# MAVLink 协议栈（QGC 地面站连接）
+# [驱动裁剪] MAVLINK 裁不掉：flight_mode_manager 的 Gimbal/AutoFollowTarget 编译期引用
+# px4::params::MAV_SYS_ID（参数定义在 mavlink 模块）——LTEST_MODE 同款隐藏依赖，恢复
+CONFIG_MODULES_MAVLINK=y
+# 多旋翼姿态控制
+CONFIG_MODULES_MC_ATT_CONTROL=y
+# [理解12裁剪] 多旋翼自稳调参模块（调参阶段才用）
+# CONFIG_MODULES_MC_AUTOTUNE_ATTITUDE_CONTROL=y
+# 多旋翼悬停油门估计
+CONFIG_MODULES_MC_HOVER_THRUST_ESTIMATOR=y
+# 多旋翼位置控制
+CONFIG_MODULES_MC_POS_CONTROL=y
+# 多旋翼角速率控制
+CONFIG_MODULES_MC_RATE_CONTROL=y
+# 导航状态机（必须）
+CONFIG_MODULES_NAVIGATOR=y
+# [理解12裁剪] 空投模块（用不上）
+# CONFIG_MODULES_PAYLOAD_DELIVERER=y
+# 遥控器参数更新
+CONFIG_MODULES_RC_UPDATE=y
+# 传感器聚合模块（必须）
+CONFIG_MODULES_SENSORS=y
+# [理解12裁剪] 温度补偿（后期需要再加回）
+# CONFIG_MODULES_TEMPERATURE_COMPENSATION=y
+# [理解12裁剪] DDS 客户端（MicroXRCE-DDS，本次裁剪最大的一块）
+# CONFIG_MODULES_UXRCE_DDS_CLIENT=y
+# [理解12裁剪] VTOL 姿态控制（纯多旋翼板级调试用不上）
+# CONFIG_MODULES_VTOL_ATT_CONTROL=y
+
+# ---------- 5. 系统命令（nsh 里能敲的命令，全部保留：后面复现驱动层时的验证信号全靠它们） ----------
+# 电机/舵机测试（理解8 的验证信号）
+CONFIG_SYSTEMCMDS_ACTUATOR_TEST=y
+# 内核日志
+CONFIG_SYSTEMCMDS_DMESG=y
+# 查看文件内容
+CONFIG_SYSTEMCMDS_DUMPFILE=y
+# 故障注入
+CONFIG_SYSTEMCMDS_FAILURE=y
+# GPIO 读写
+CONFIG_SYSTEMCMDS_GPIO=y
+# 硬件错误日志
+CONFIG_SYSTEMCMDS_HARDFAULT_LOG=y
+# I2C 总线扫描（理解7 的验证信号）
+CONFIG_SYSTEMCMDS_I2CDETECT=y
+# nsh 终端（理解3 的验证信号：nsh 起来）
+CONFIG_SYSTEMCMDS_NSHTERM=y
+# 参数读写
+CONFIG_SYSTEMCMDS_PARAM=y
+# 性能统计
+CONFIG_SYSTEMCMDS_PERF=y
+# 重启
+CONFIG_SYSTEMCMDS_REBOOT=y
+# SD 卡测速（理解9 的验证信号）
+CONFIG_SYSTEMCMDS_SD_BENCH=y
+# SD 卡压力测试
+CONFIG_SYSTEMCMDS_SD_STRESS=y
+# 系统时间
+CONFIG_SYSTEMCMDS_SYSTEM_TIME=y
+# 任务 CPU 占用
+CONFIG_SYSTEMCMDS_TOP=y
+# uORB 话题监听（理解6 的验证信号）
+CONFIG_SYSTEMCMDS_TOPIC_LISTENER=y
+# 蜂鸣器控制
+CONFIG_SYSTEMCMDS_TUNE_CONTROL=y
+# uORB 消息查看
+CONFIG_SYSTEMCMDS_UORB=y
+# USB 连接检测
+CONFIG_SYSTEMCMDS_USB_CONNECTED=y
+# 版本号
+CONFIG_SYSTEMCMDS_VER=y
+# 工作队列查看
+CONFIG_SYSTEMCMDS_WORK_QUEUE=y
+# 仿真 PWM 输出（官方原样保留）
+CONFIG_MODULES_SIMULATION_PWM_OUT_SIM=y

@@ -1,0 +1,5 @@
+menuconfig DRIVERS_IMU_BOSCH_MY_BMI088
+	bool "my_bmi088 (kang 复现)"
+	default n
+	---help---
+		Enable support for my_bmi088 (reproduced BMI088 driver)
