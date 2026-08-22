@@ -1,0 +1,5 @@
+menuconfig DRIVERS_BAROMETER_GOERTEK_MY_SPL06
+	bool "my_spl06 (kang 复现)"
+	default n
+	---help---
+		Enable support for my_spl06 (reproduced SPL06 driver)

@@ -39,9 +39,10 @@ CONFIG_BOARD_SERIAL_RC="/dev/ttyS5"
 # 板载 ADC（电压/电流检测）
 # [驱动裁剪] IMU/LED 用不到
 # CONFIG_DRIVERS_ADC_BOARD_ADC=y
-# 歌尔 SPL06 气压计（理解7 的验证信号：气压计上线）
-# [驱动裁剪] 气压计是后面的复现对象
+# 歌尔 SPL06 气压计（理解7 的验证信号：气压计上线；现在也是复现1 的验证信号）
+# [驱动裁剪] 官方 spl06 保持注释，复现1 用自己的 my_spl06
 # CONFIG_DRIVERS_BAROMETER_GOERTEK_SPL06=y
+CONFIG_DRIVERS_BAROMETER_GOERTEK_MY_SPL06=y
 # USB CDC-ACM 虚拟串口上电自动启动（理解5 的验证信号：出现 /dev/ttyACM0）
 CONFIG_DRIVERS_CDCACM_AUTOSTART=y
 # [理解12裁剪] 差压（空速管）公共框架 —— 板级阶段没有空速计，整组注释掉
