@@ -5,6 +5,9 @@
 #include <lib/drivers/device/spi.h>            // device::SPI：SPI 传输基类
 #include <px4_platform_common/i2c_spi_buses.h> // I2CSPIDriver：调度框架；I2CSPIDriverConfig：配置行李箱
 
+// 大端拼 16 位：高字节 << 8 | 低字节（accel/gyro 拼 XYZ 原始值都用它，基类共享；官方 BMI088.hpp:41 同款）
+static constexpr int16_t combine(uint8_t msb, uint8_t lsb) { return (msb << 8u) | lsb; }
+
 class MYBMI088 : public device::SPI,             // 继承①：怎么在 SPI 总线上收发字节
 	public I2CSPIDriver<MYBMI088>               // 继承②：什么时候干活（调度），尖括号传自己的类名（CRTP）
 {
@@ -31,6 +34,14 @@ protected: // 自己和子类用：accel/gyro 子类实现 RunImpl 时要读写�
 
 	hrt_abstime _reset_timestamp{0};             // 上次复位的时刻（μs），等复位完成时用来算"过了多久"
 	hrt_abstime _last_config_check_timestamp{0}; // 上次检查配置的时刻（μs），CONFIGURE 态定期重查用
+	hrt_abstime _temperature_update_timestamp{0}; // 上次读芯片温度的时刻（μs）——温度读着贵，节流用
+	int _failure_count{0};                        // 连续失败计数（>10 强制复位，qmc5883l 同款）
+
+	px4::atomic<hrt_abstime> _drdy_timestamp_sample{0};
+	// DRDY 中断回调里记的采样时刻：中断线程写、RunImpl 读。跨线程读写要用原子类型，
+	// 防止 64 位时间戳被撕成两半（读到一半旧值一半新值）
+
+	bool _data_ready_interrupt_enabled{false};   // 中断开没开的标志（配置/关闭中断时翻转）
 
 	enum class STATE : uint8_t {                 // 状态机名册：驱动当前走到哪一步
 		RESET,             // 复位中

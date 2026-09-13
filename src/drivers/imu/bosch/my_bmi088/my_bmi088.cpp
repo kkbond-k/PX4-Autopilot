@@ -3,9 +3,15 @@
 #include "my_bmi088.hpp"
 
 #include "my_bmi088_accel.hpp"
+#include "my_bmi088_gyro.hpp"
 
 #include <drivers/drv_sensor.h>            // DRV_ACC_DEVTYPE_BMI088 等设备类型码
 #include <px4_platform_common/log.h>       // PX4_ERR / DEVICE_DEBUG 日志宏
+
+// 子类住在各自的寄存器命名空间里：各借一个短名。
+// 不能 using namespace——两个名册里 Register/FIFO 等同名定义会撞名
+using Bosch::BMI088::Accelerometer::MYBMI088_Accelerometer;
+using Bosch::BMI088::Gyroscope::MYBMI088_Gyroscope;
 
 // 工厂：框架在总线表里找到匹配行后调这里，按设备类型码 new 出对应子类
 I2CSPIDriverBase *MYBMI088::instantiate(const I2CSPIDriverConfig &config, int runtime_instance)
@@ -16,7 +22,7 @@ I2CSPIDriverBase *MYBMI088::instantiate(const I2CSPIDriverConfig &config, int ru
 		instance = new MYBMI088_Accelerometer(config);   // 设备类型码 = 加速度计 → new 加速度计
 
 	} else if (config.devid_driver_index == DRV_GYR_DEVTYPE_BMI088) {
-		// TODO: 步骤2 写完 gyro 子类后补上
+		instance = new MYBMI088_Gyroscope(config);   // 设备类型码 = 陀螺仪 → new 陀螺仪
 	}
 
 	if (!instance) {                       // new 失败（内存不够）时指针还是空
