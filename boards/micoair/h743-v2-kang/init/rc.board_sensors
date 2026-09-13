@@ -13,8 +13,8 @@ bmi088 -s -b 2 -G -R 6 start
 bmi270 -s -b 3 -R 0 start
 
 # Internal baro
-spl06 -I -a 0x77 start
-my_spl06 -I -a 0x77 start
+# spl06 -I -a 0x77 start          # official driver disabled (CONFIG commented out in px4board)
+my_spl06 -I -a 0x77 start         # repro1: our own driver takes over the baro
 
 # External mag
-qmc5883l -I -a 0x0D -R 4 start
+my_qmc5883l -I -a 0x0D -R 4 start

@@ -1,0 +1,5 @@
+menuconfig DRIVERS_MAGNETOMETER_MY_QMC5883L
+	bool "my_qmc5883l (kang 复现)"
+	default n
+	---help---
+		Enable support for my_qmc5883l (reproduced QMC5883L driver)
